@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "makra.html" import pole_formularza %}
+{% block tytul %}{{ tytul }} — ChessLog{% endblock %}
+{% block tresc %}
+<div class="row justify-content-center">
+  <div class="col-md-7">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <h3 class="mb-3">{{ tytul }}</h3>
+        <form method="post">
+          {{ form.hidden_tag() }}
+          {{ pole_formularza(form.data_partii) }}
+          {{ pole_formularza(form.otwarcie_id) }}
+          {{ pole_formularza(form.kolor) }}
+          {{ pole_formularza(form.wynik) }}
+          {{ pole_formularza(form.liczba_ruchow) }}
+          {{ pole_formularza(form.notatka) }}
+          <div class="d-flex gap-2">
+            {{ form.zapisz(class="btn btn-primary") }}
+            <a href="{{ url_for('panel.lista_partii') }}" class="btn btn-outline-secondary">Anuluj</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

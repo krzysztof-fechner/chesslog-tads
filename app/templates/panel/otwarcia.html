@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "makra.html" import pole_formularza %}
+{% block tytul %}Katalog otwarć — ChessLog{% endblock %}
+{% block tresc %}
+<h2 class="mb-4">Katalog otwarć szachowych (ECO)</h2>
+
+<div class="row">
+  <div class="col-md-7">
+    <div class="card shadow-sm">
+      <ul class="list-group list-group-flush">
+        {% for o in otwarcia %}
+        <li class="list-group-item">
+          <div class="fw-bold"><span class="badge bg-dark me-2">{{ o.kod_eco }}</span>{{ o.nazwa }}</div>
+          {% if o.opis %}<div class="small text-muted mt-1">{{ o.opis }}</div>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  {% if current_user.rola == "admin" %}
+  <div class="col-md-5">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h5 class="card-title mb-3">Dodaj nowe otwarcie (Administrator)</h5>
+        <form method="post">
+          {{ form.hidden_tag() }}
+          {{ pole_formularza(form.kod_eco) }}
+          {{ pole_formularza(form.nazwa) }}
+          {{ pole_formularza(form.opis) }}
+          {{ form.zapisz(class="btn btn-dark w-100") }}
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

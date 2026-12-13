@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block tytul %}Pulpit — ChessLog{% endblock %}
+{% block tresc %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h2>Twój dziennik szachowy</h2>
+  <a href="{{ url_for('panel.nowa_partia') }}" class="btn btn-primary">+ Dodaj partię</a>
+</div>
+
+<div class="card shadow-sm">
+  <div class="card-header bg-white fw-semibold">Ostatnie partie</div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Data</th>
+          <th>Otwarcie</th>
+          <th>Kolor</th>
+          <th>Wynik</th>
+          <th>Ruchy</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in partie[:5] %}
+        <tr>
+          <td>{{ p.data_partii }}</td>
+          <td>{{ p.otwarcie.kod_eco }} – {{ p.otwarcie.nazwa }}</td>
+          <td>{{ "Białe" if p.kolor == "biale" else "Czarne" }}</td>
+          <td>{{ p.wynik | wynik_pl }}</td>
+          <td>{{ p.liczba_ruchow }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-muted py-3">Brak zapisanych partii.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

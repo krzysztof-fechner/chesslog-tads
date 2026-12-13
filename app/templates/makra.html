@@ -1,0 +1,9 @@
+{% macro pole_formularza(pole) %}
+<div class="mb-3">
+  {{ pole.label(class="form-label fw-semibold") }}
+  {{ pole(class="form-control" + (" is-invalid" if pole.errors else "")) }}
+  {% for blad in pole.errors %}
+    <div class="invalid-feedback">{{ blad }}</div>
+  {% endfor %}
+</div>
+{% endmacro %}

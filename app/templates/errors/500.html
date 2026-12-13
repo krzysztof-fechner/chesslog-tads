@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block tytul %}500 — Błąd serwera{% endblock %}
+{% block tresc %}
+<div class="text-center py-5">
+  <h1 class="display-4">500</h1>
+  <p class="lead">Wystąpił nieoczekiwany błąd po stronie serwera.</p>
+  <a href="{{ url_for('panel.pulpit') }}" class="btn btn-primary">Wróć na pulpit</a>
+</div>
+{% endblock %}

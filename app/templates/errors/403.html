@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block tytul %}403 — Brak dostępu{% endblock %}
+{% block tresc %}
+<div class="text-center py-5">
+  <h1 class="display-4">403</h1>
+  <p class="lead">Nie masz uprawnień do wyświetlenia lub edycji tego zasobu.</p>
+  <a href="{{ url_for('panel.pulpit') }}" class="btn btn-primary">Wróć na pulpit</a>
+</div>
+{% endblock %}

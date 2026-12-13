@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block tytul %}404 — Nie znaleziono{% endblock %}
+{% block tresc %}
+<div class="text-center py-5">
+  <h1 class="display-4">404</h1>
+  <p class="lead">Szukana strona lub partia nie istnieje.</p>
+  <a href="{{ url_for('panel.pulpit') }}" class="btn btn-primary">Wróć na pulpit</a>
+</div>
+{% endblock %}

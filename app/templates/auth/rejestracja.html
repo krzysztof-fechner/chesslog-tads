@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "makra.html" import pole_formularza %}
+{% block tytul %}Rejestracja — ChessLog{% endblock %}
+{% block tresc %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <h3 class="mb-3">Rejestracja gracza</h3>
+        <form method="post">
+          {{ form.hidden_tag() }}
+          {{ pole_formularza(form.login) }}
+          {{ pole_formularza(form.email) }}
+          {{ pole_formularza(form.nick_chesscom) }}
+          {{ pole_formularza(form.haslo) }}
+          {{ pole_formularza(form.powtorz_haslo) }}
+          {{ form.zarejestruj(class="btn btn-success w-100") }}
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
