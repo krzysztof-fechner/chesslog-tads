@@ -3,6 +3,7 @@ from flask_login import current_user, login_required
 from .extensions import db
 from .forms import FormularzOtwarcia, FormularzPartii
 from .models import Otwarcie, Partia
+from .services import oblicz_statystyki_gracza, pobierz_ranking_chesscom
 
 panel_bp = Blueprint("panel", __name__)
 
@@ -24,7 +25,16 @@ def pulpit():
         .order_by(Partia.data_partii.desc(), Partia.id.desc())
         .all()
     )
-    return render_template("panel/pulpit.html", partie=partie)
+    statystyki = oblicz_statystyki_gracza(partie)
+    szukany_nick = request.args.get("nick") or current_user.nick_chesscom
+    ranking_chesscom = pobierz_ranking_chesscom(szukany_nick)
+    return render_template(
+        "panel/pulpit.html",
+        partie=partie,
+        statystyki=statystyki,
+        ranking_chesscom=ranking_chesscom,
+        szukany_nick=szukany_nick or "",
+    )
 
 
 @panel_bp.route("/partie")

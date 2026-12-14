@@ -1,17 +1,15 @@
+from datetime import date
 import click
 from app import create_app
 from app.extensions import db
 from app.models import Otwarcie, Partia, Uzytkownik
-from datetime import date
 
 app = create_app()
 
 
-@app.cli.command("zasil-baze")
-def zasil_baze():
+def inicjalizuj_dane_startowe():
     if Uzytkownik.query.first():
-        click.echo("Baza zawiera juz dane.")
-        return
+        return False
 
     admin = Uzytkownik(login="admin", email="admin@chesslog.pl", rola="admin", nick_chesscom="MagnusCarlsen")
     admin.ustaw_haslo("Admin123!")
@@ -35,7 +33,21 @@ def zasil_baze():
     ]
     db.session.add_all(partie)
     db.session.commit()
-    click.echo("Baza zostala pomyslnie zasilona danymi startowymi.")
+    return True
+
+
+with app.app_context():
+    if not app.config.get("TESTING"):
+        db.create_all()
+        inicjalizuj_dane_startowe()
+
+
+@app.cli.command("zasil-baze")
+def zasil_baze():
+    if inicjalizuj_dane_startowe():
+        click.echo("Baza zostala pomyslnie zasilona danymi startowymi.")
+    else:
+        click.echo("Baza zawiera juz dane.")
 
 
 if __name__ == "__main__":

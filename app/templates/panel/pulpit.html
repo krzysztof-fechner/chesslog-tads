@@ -6,6 +6,96 @@
   <a href="{{ url_for('panel.nowa_partia') }}" class="btn btn-primary">+ Dodaj partię</a>
 </div>
 
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <div class="text-muted small">Rozegrane partie</div>
+        <div class="fs-3 fw-bold">{{ statystyki.liczba_partii }}</div>
+        <div class="small text-muted">W: {{ statystyki.wygrane }} / R: {{ statystyki.remisy }} / P: {{ statystyki.porazki }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <div class="text-muted small">Ogólny Winrate</div>
+        <div class="fs-3 fw-bold text-success">{{ statystyki.winrate }}%</div>
+        <div class="small text-muted">Średnio {{ statystyki.srednia_ruchow }} ruchów</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <div class="text-muted small">Winrate Białymi</div>
+        <div class="fs-3 fw-bold">{{ statystyki.winrate_biale }}%</div>
+        <div class="small text-muted">Skuteczność 1. ruchem</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <div class="text-muted small">Winrate Czarnymi</div>
+        <div class="fs-3 fw-bold">{{ statystyki.winrate_czarne }}%</div>
+        <div class="small text-muted">Skuteczność w obronie</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white fw-semibold">Skuteczność według otwarć (Winrate %)</div>
+      <div class="card-body">
+        {% if statystyki.wykres_etykiety %}
+          <canvas id="wykresOtwarc" height="140"></canvas>
+        {% else %}
+          <p class="text-muted mb-0">Dodaj pierwszą partię, aby zobaczyć wykres skuteczności otwarć.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white fw-semibold">Ranking na żywo z Chess.com</div>
+      <div class="card-body">
+        <form method="get" class="input-group mb-3">
+          <input type="text" name="nick" class="form-control" placeholder="Wpisz nick z Chess.com" value="{{ szukany_nick }}">
+          <button type="submit" class="btn btn-outline-primary">Sprawdź</button>
+        </form>
+
+        {% if ranking_chesscom.status == "ok" %}
+          <p class="mb-2">Profil: <strong>{{ ranking_chesscom.nick }}</strong></p>
+          <ul class="list-group">
+            <li class="list-group-item d-flex justify-content-between">
+              <span>Rapid</span>
+              <strong>{{ ranking_chesscom.rapid or "Brak danych" }}</strong>
+            </li>
+            <li class="list-group-item d-flex justify-content-between">
+              <span>Blitz</span>
+              <strong>{{ ranking_chesscom.blitz or "Brak danych" }}</strong>
+            </li>
+            <li class="list-group-item d-flex justify-content-between">
+              <span>Bullet</span>
+              <strong>{{ ranking_chesscom.bullet or "Brak danych" }}</strong>
+            </li>
+          </ul>
+        {% elif ranking_chesscom.status == "nie_znaleziono" %}
+          <div class="alert alert-warning mb-0">Nie znaleziono gracza <strong>{{ ranking_chesscom.nick }}</strong> na Chess.com.</div>
+        {% elif ranking_chesscom.status == "blad_polaczenia" %}
+          <div class="alert alert-danger mb-0">Nie udało się połączyć z API Chess.com. Spróbuj ponownie później.</div>
+        {% else %}
+          <p class="text-muted small mb-0">Wpisz dowolny nick z Chess.com powyżej (np. Hikaru lub MagnusCarlsen), aby pobrać aktualne punkty rankingowe.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="card shadow-sm">
   <div class="card-header bg-white fw-semibold">Ostatnie partie</div>
   <div class="table-responsive">
@@ -35,4 +125,31 @@
     </table>
   </div>
 </div>
+{% endblock %}
+
+{% block skrypty %}
+{% if statystyki.wykres_etykiety %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+  const ctx = document.getElementById("wykresOtwarc");
+  new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: {{ statystyki.wykres_etykiety | tojson }},
+      datasets: [{
+        label: "Winrate (%)",
+        data: {{ statystyki.wykres_wartosci | tojson }},
+        backgroundColor: "#0d6efd",
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        y: { beginAtZero: true, max: 100 }
+      }
+    }
+  });
+</script>
+{% endif %}
 {% endblock %}
