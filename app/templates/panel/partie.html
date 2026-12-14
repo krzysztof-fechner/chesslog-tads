@@ -1,33 +1,38 @@
-
 {% extends "base.html" %}
 {% block tytul %}Moje partie — ChessLog{% endblock %}
 {% block tresc %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h2>Moje partie</h2>
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h2>Moje partie szachowe</h2>
   <a href="{{ url_for('panel.nowa_partia') }}" class="btn btn-primary">+ Dodaj partię</a>
 </div>
 
-<form method="get" class="row g-2 mb-3">
-  <div class="col-md-3">
-    <select name="kolor" class="form-select">
-      <option value="">Wszystkie kolory</option>
-      <option value="biale" {{ "selected" if wybrany_kolor == "biale" }}>Białe</option>
-      <option value="czarne" {{ "selected" if wybrany_kolor == "czarne" }}>Czarne</option>
-    </select>
+<div class="card shadow-sm mb-4">
+  <div class="card-body">
+    <form method="get" action="{{ url_for('panel.lista_partii') }}" class="row g-3 align-items-end">
+      <div class="col-md-4">
+        <label for="kolor" class="form-label">Kolor bierek</label>
+        <select id="kolor" name="kolor" class="form-select">
+          <option value="">Wszystkie</option>
+          <option value="biale" {% if wybrany_kolor == "biale" %}selected{% endif %}>Białe</option>
+          <option value="czarne" {% if wybrany_kolor == "czarne" %}selected{% endif %}>Czarne</option>
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label for="wynik" class="form-label">Wynik partii</label>
+        <select id="wynik" name="wynik" class="form-select">
+          <option value="">Wszystkie</option>
+          <option value="wygrana" {% if wybrany_wynik == "wygrana" %}selected{% endif %}>Wygrana</option>
+          <option value="remis" {% if wybrany_wynik == "remis" %}selected{% endif %}>Remis</option>
+          <option value="porazka" {% if wybrany_wynik == "porazka" %}selected{% endif %}>Porażka</option>
+        </select>
+      </div>
+      <div class="col-md-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Filtruj</button>
+        <a href="{{ url_for('panel.lista_partii') }}" class="btn btn-outline-secondary">Wyczyść</a>
+      </div>
+    </form>
   </div>
-  <div class="col-md-3">
-    <select name="wynik" class="form-select">
-      <option value="">Wszystkie wyniki</option>
-      <option value="wygrana" {{ "selected" if wybrany_wynik == "wygrana" }}>Wygrana</option>
-      <option value="remis" {{ "selected" if wybrany_wynik == "remis" }}>Remis</option>
-      <option value="porazka" {{ "selected" if wybrany_wynik == "porazka" }}>Porażka</option>
-    </select>
-  </div>
-  <div class="col-md-3">
-    <button type="submit" class="btn btn-outline-secondary">Filtruj</button>
-    <a href="{{ url_for('panel.lista_partii') }}" class="btn btn-link">Wyczyść</a>
-  </div>
-</form>
+</div>
 
 <div class="card shadow-sm">
   <div class="table-responsive">
@@ -47,21 +52,21 @@
         {% for p in partie %}
         <tr>
           <td>{{ p.data_partii }}</td>
-          <td><span class="badge bg-secondary">{{ p.otwarcie.kod_eco }}</span> {{ p.otwarcie.nazwa }}</td>
+          <td>{{ p.otwarcie.kod_eco }} – {{ p.otwarcie.nazwa }}</td>
           <td>{{ "Białe" if p.kolor == "biale" else "Czarne" }}</td>
           <td>{{ p.wynik | wynik_pl }}</td>
           <td>{{ p.liczba_ruchow }}</td>
-          <td class="small text-muted">{{ p.notatka or "-" }}</td>
+          <td class="text-muted small">{{ p.notatka or "—" }}</td>
           <td class="text-end">
             <a href="{{ url_for('panel.edytuj_partie', id_partii=p.id) }}" class="btn btn-sm btn-outline-primary">Edytuj</a>
-            <form method="post" action="{{ url_for('panel.usun_partie', id_partii=p.id) }}" class="d-inline">
+            <form method="post" action="{{ url_for('panel.usun_partie', id_partii=p.id) }}" class="d-inline" onsubmit="return confirm('Na pewno usunąć tę partię?');">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <button type="submit" class="btn btn-sm btn-outline-danger">Usuń</button>
             </form>
           </td>
         </tr>
         {% else %}
-        <tr><td colspan="7" class="text-center text-muted py-3">Brak partii spełniających kryteria.</td></tr>
+        <tr><td colspan="7" class="text-center text-muted py-4">Brak partii spełniających wybrane kryteria.</td></tr>
         {% endfor %}
       </tbody>
     </table>

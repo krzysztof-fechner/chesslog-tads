@@ -1,13 +1,29 @@
 from datetime import date
 import click
 from app import create_app
+from app.eco_dane import OFICJALNE_OTWARCIA_ECO
 from app.extensions import db
 from app.models import Otwarcie, Partia, Uzytkownik
 
 app = create_app()
 
 
+def uzupelnij_katalog_eco():
+    istniejace_kody = {kod for (kod,) in db.session.query(Otwarcie.kod_eco).all()}
+    nowe_otwarcia = [
+        Otwarcie(kod_eco=kod, nazwa=nazwa, opis=opis)
+        for kod, nazwa, opis in OFICJALNE_OTWARCIA_ECO
+        if kod not in istniejace_kody
+    ]
+    if nowe_otwarcia:
+        db.session.add_all(nowe_otwarcia)
+        db.session.commit()
+    return len(nowe_otwarcia)
+
+
 def inicjalizuj_dane_startowe():
+    uzupelnij_katalog_eco()
+
     if Uzytkownik.query.first():
         return False
 
@@ -17,12 +33,12 @@ def inicjalizuj_dane_startowe():
     gracz = Uzytkownik(login="gracz", email="gracz@chesslog.pl", rola="gracz", nick_chesscom="Hikaru")
     gracz.ustaw_haslo("Gracz123!")
 
-    o1 = Otwarcie(kod_eco="B20", nazwa="Obrona Sycylijska", opis="Dynamiczna odpowiedz czarnych na 1.e4.")
-    o2 = Otwarcie(kod_eco="D06", nazwa="Gambit Królowej", opis="Klasyczny debiut zamknięty po 1.d4 d5 2.c4.")
-    o3 = Otwarcie(kod_eco="C60", nazwa="Partia Hiszpańska", opis="Jeden z najstarszych i najbardziej strategicznych debiutów.")
-    o4 = Otwarcie(kod_eco="C00", nazwa="Obrona Francuska", opis="Solidna struktura pionowa po 1.e4 e6.")
+    o1 = Otwarcie.query.filter_by(kod_eco="B20").first()
+    o2 = Otwarcie.query.filter_by(kod_eco="D06").first()
+    o3 = Otwarcie.query.filter_by(kod_eco="C60").first()
+    o4 = Otwarcie.query.filter_by(kod_eco="C00").first()
 
-    db.session.add_all([admin, gracz, o1, o2, o3, o4])
+    db.session.add_all([admin, gracz])
     db.session.flush()
 
     partie = [
@@ -45,9 +61,9 @@ with app.app_context():
 @app.cli.command("zasil-baze")
 def zasil_baze():
     if inicjalizuj_dane_startowe():
-        click.echo("Baza zostala pomyslnie zasilona danymi startowymi.")
+        click.echo("Baza zostala pomyslnie zasilona danymi startowymi i katalogiem ECO.")
     else:
-        click.echo("Baza zawiera juz dane.")
+        click.echo("Baza zawiera juz uzytkownikow — katalog ECO zostal zaktualizowany.")
 
 
 if __name__ == "__main__":

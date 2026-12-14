@@ -3,7 +3,11 @@ from flask_login import current_user, login_required
 from .extensions import db
 from .forms import FormularzOtwarcia, FormularzPartii
 from .models import Otwarcie, Partia
-from .services import oblicz_statystyki_gracza, pobierz_ranking_chesscom
+from .services import (
+    analizuj_partie_chesscom,
+    oblicz_statystyki_gracza,
+    pobierz_ranking_chesscom,
+)
 
 panel_bp = Blueprint("panel", __name__)
 
@@ -26,14 +30,29 @@ def pulpit():
         .all()
     )
     statystyki = oblicz_statystyki_gracza(partie)
-    szukany_nick = request.args.get("nick") or current_user.nick_chesscom
+    szukany_nick = (request.args.get("nick") or "").strip()
+    try:
+        wybrany_limit = int(request.args.get("limit", 50))
+    except ValueError:
+        wybrany_limit = 50
+    if wybrany_limit not in (50, 150, 300):
+        wybrany_limit = 50
+
     ranking_chesscom = pobierz_ranking_chesscom(szukany_nick)
+    analiza_chesscom = (
+        analizuj_partie_chesscom(szukany_nick, limit=wybrany_limit)
+        if ranking_chesscom.get("status") == "ok"
+        else {"status": "brak"}
+    )
+
     return render_template(
         "panel/pulpit.html",
         partie=partie,
         statystyki=statystyki,
         ranking_chesscom=ranking_chesscom,
-        szukany_nick=szukany_nick or "",
+        analiza_chesscom=analiza_chesscom,
+        szukany_nick=szukany_nick,
+        wybrany_limit=wybrany_limit,
     )
 
 
