@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% block tytul %}Moje partie — ChessLog{% endblock %}
 {% block tresc %}
+<link rel="stylesheet" href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css">
+
 <div class="d-flex justify-content-between align-items-center mb-4">
   <h2>Moje partie szachowe</h2>
   <a href="{{ url_for('panel.nowa_partia') }}" class="btn btn-primary">+ Dodaj partię</a>
@@ -57,7 +59,18 @@
           <td>{{ p.wynik | wynik_pl }}</td>
           <td>{{ p.liczba_ruchow }}</td>
           <td class="text-muted small">{{ p.notatka or "—" }}</td>
-          <td class="text-end">
+          <td class="text-end text-nowrap">
+            {% if p.przebieg_pgn %}
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-success btn-odtworz"
+                data-pgn="{{ p.przebieg_pgn }}"
+                data-kolor="{{ p.kolor }}"
+                data-tytul="{{ p.otwarcie.kod_eco }} – {{ p.otwarcie.nazwa }} ({{ p.data_partii }})"
+              >
+                Odtwórz
+              </button>
+            {% endif %}
             <a href="{{ url_for('panel.edytuj_partie', id_partii=p.id) }}" class="btn btn-sm btn-outline-primary">Edytuj</a>
             <form method="post" action="{{ url_for('panel.usun_partie', id_partii=p.id) }}" class="d-inline" onsubmit="return confirm('Na pewno usunąć tę partię?');">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -72,4 +85,106 @@
     </table>
   </div>
 </div>
+
+<div class="modal fade" id="modalSzachownica" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modalTytulPartii">Przebieg partii</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zamknij"></button>
+      </div>
+      <div class="modal-body d-flex flex-column align-items-center">
+        <div id="szachownicaPodglad" style="width: 100%; max-width: 360px;"></div>
+        <div class="btn-group mt-3" role="group">
+          <button type="button" id="podgladStart" class="btn btn-outline-secondary btn-sm">|&lt; Start</button>
+          <button type="button" id="podgladWstecz" class="btn btn-outline-secondary btn-sm">&lt; Poprzedni</button>
+          <button type="button" id="podgladDalej" class="btn btn-outline-secondary btn-sm">Następny &gt;</button>
+          <button type="button" id="podgladKoniec" class="btn btn-outline-secondary btn-sm">Koniec &gt;|</button>
+        </div>
+        <div id="licznikRuchuPodglad" class="small text-muted mt-2">Ruch 0 / 0</div>
+        <div id="tekstPgnPodglad" class="border rounded bg-light p-2 mt-2 w-100 small font-monospace"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block skrypty %}
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
+<script>
+  let pozycjeFen = [];
+  let indeksPozycji = 0;
+  let planszaPodglad = null;
+
+  function odswiezWidokPodgladu() {
+    if (!planszaPodglad || pozycjeFen.length === 0) return;
+    planszaPodglad.position(pozycjeFen[indeksPozycji], false);
+    document.getElementById("licznikRuchuPodglad").textContent =
+      `Półruch ${indeksPozycji} / ${pozycjeFen.length - 1}`;
+  }
+
+  document.querySelectorAll(".btn-odtworz").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const pgn = btn.dataset.pgn;
+      const kolor = btn.dataset.kolor;
+      const tytul = btn.dataset.tytul;
+
+      const tmp = new Chess();
+      if (!tmp.load_pgn(pgn)) {
+        alert("Niepoprawny zapis PGN tej partii.");
+        return;
+      }
+
+      const ruchy = tmp.history();
+      const symulacja = new Chess();
+      pozycjeFen = [symulacja.fen()];
+      for (const r of ruchy) {
+        symulacja.move(r);
+        pozycjeFen.push(symulacja.fen());
+      }
+      indeksPozycji = pozycjeFen.length - 1;
+
+      document.getElementById("modalTytulPartii").textContent = tytul;
+      document.getElementById("tekstPgnPodglad").textContent = pgn;
+
+      const modalEl = document.getElementById("modalSzachownica");
+      const modal = new bootstrap.Modal(modalEl);
+      modal.show();
+
+      modalEl.addEventListener("shown.bs.modal", () => {
+        if (!planszaPodglad) {
+          planszaPodglad = Chessboard("szachownicaPodglad", {
+            draggable: false,
+            position: pozycjeFen[indeksPozycji],
+            orientation: kolor === "czarne" ? "black" : "white",
+            pieceTheme: "https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png"
+          });
+        } else {
+          planszaPodglad.orientation(kolor === "czarne" ? "black" : "white");
+          planszaPodglad.resize();
+        }
+        odswiezWidokPodgladu();
+      }, { once: true });
+    });
+  });
+
+  document.getElementById("podgladStart").addEventListener("click", () => {
+    indeksPozycji = 0;
+    odswiezWidokPodgladu();
+  });
+  document.getElementById("podgladWstecz").addEventListener("click", () => {
+    if (indeksPozycji > 0) indeksPozycji--;
+    odswiezWidokPodgladu();
+  });
+  document.getElementById("podgladDalej").addEventListener("click", () => {
+    if (indeksPozycji < pozycjeFen.length - 1) indeksPozycji++;
+    odswiezWidokPodgladu();
+  });
+  document.getElementById("podgladKoniec").addEventListener("click", () => {
+    indeksPozycji = pozycjeFen.length - 1;
+    odswiezWidokPodgladu();
+  });
+</script>
 {% endblock %}

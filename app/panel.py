@@ -84,6 +84,7 @@ def nowa_partia():
             liczba_ruchow=form.liczba_ruchow.data,
             notatka=form.notatka.data,
             user_id=current_user.id,
+            przebieg_pgn=form.przebieg_pgn.data
         )
         db.session.add(partia)
         db.session.commit()
@@ -105,6 +106,7 @@ def edytuj_partie(id_partii):
         partia.wynik = form.wynik.data
         partia.liczba_ruchow = form.liczba_ruchow.data
         partia.notatka = form.notatka.data
+        partia.przebieg_pgn = form.przebieg_pgn.data
         db.session.commit()
         flash("Zmiany w partii zostały zapisane.", "success")
         return redirect(url_for("panel.lista_partii"))

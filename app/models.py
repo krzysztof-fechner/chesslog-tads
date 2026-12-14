@@ -47,6 +47,7 @@ class Partia(db.Model):
     kolor = db.Column(db.String(10), nullable=False)
     wynik = db.Column(db.String(10), nullable=False)
     liczba_ruchow = db.Column(db.Integer, nullable=False)
+    przebieg_pgn = db.Column(db.Text, nullable=True)
     notatka = db.Column(db.Text, nullable=True)
 
     user_id = db.Column(db.Integer, db.ForeignKey("uzytkownicy.id"), nullable=False)

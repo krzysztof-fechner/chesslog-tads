@@ -45,6 +45,7 @@ class FormularzPartii(FlaskForm):
         "Liczba ruchów",
         validators=[DataRequired(), NumberRange(min=1, max=300, message="Podaj wartość z zakresu 1–300.")],
     )
+    przebieg_pgn = TextAreaField("Przebieg partii (PGN — klikaj na szachownicy lub wklej)", validators=[Optional(), Length(max=8000)])
     notatka = TextAreaField("Notatka / wnioski z partii", validators=[Optional(), Length(max=500)])
     zapisz = SubmitField("Zapisz partię")
 

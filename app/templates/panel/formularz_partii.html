@@ -2,8 +2,10 @@
 {% from "makra.html" import pole_formularza %}
 {% block tytul %}{{ tytul }} — ChessLog{% endblock %}
 {% block tresc %}
-<div class="row justify-content-center">
-  <div class="col-md-7">
+<link rel="stylesheet" href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css">
+
+<div class="row g-4 justify-content-center">
+  <div class="col-lg-6">
     <div class="card shadow-sm">
       <div class="card-body p-4">
         <h3 class="mb-3">{{ tytul }}</h3>
@@ -14,6 +16,13 @@
           {{ pole_formularza(form.kolor) }}
           {{ pole_formularza(form.wynik) }}
           {{ pole_formularza(form.liczba_ruchow) }}
+          <div class="mb-3">
+            {{ form.przebieg_pgn.label(class="form-label") }}
+            {{ form.przebieg_pgn(class="form-control font-monospace small", rows="4", placeholder="Przeciągaj figury na szachownicy obok lub wklej zapis np. 1. e4 e5 2. Nf3 Nc6...") }}
+            {% for blad in form.przebieg_pgn.errors %}
+              <div class="text-danger small mt-1">{{ blad }}</div>
+            {% endfor %}
+          </div>
           {{ pole_formularza(form.notatka) }}
           <div class="d-flex gap-2">
             {{ form.zapisz(class="btn btn-primary") }}
@@ -23,5 +32,130 @@
       </div>
     </div>
   </div>
+
+  <div class="col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-header bg-white fw-semibold d-flex justify-content-between align-items-center">
+        <span>Interaktywna szachownica</span>
+        <span id="statusRuchu" class="badge bg-primary">Ruch: Białe</span>
+      </div>
+      <div class="card-body d-flex flex-column align-items-center">
+        <div id="szachownicaEdytor" style="width: 100%; max-width: 390px;"></div>
+        <div class="d-flex flex-wrap gap-2 mt-3 w-100 justify-content-center">
+          <button type="button" id="btnCofnij" class="btn btn-sm btn-outline-secondary">Cofnij ruch</button>
+          <button type="button" id="btnWczytajPgn" class="btn btn-sm btn-outline-primary">Wczytaj z pola PGN</button>
+          <button type="button" id="btnReset" class="btn btn-sm btn-outline-danger">Resetuj planszę</button>
+        </div>
+        <p class="text-muted small text-center mt-2 mb-0">
+          Przeciągaj figury na planszy, aby zapisać przebieg partii. Liczba ruchów uzupełnia się automatycznie.
+        </p>
+      </div>
+    </div>
+  </div>
 </div>
+{% endblock %}
+
+{% block skrypty %}
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
+<script>
+  const gra = new Chess();
+  const polePgn = document.getElementById("przebieg_pgn");
+  const poleLiczbaRuchow = document.getElementById("liczba_ruchow");
+  const poleKolor = document.getElementById("kolor");
+  const statusEl = document.getElementById("statusRuchu");
+
+  function aktualizujStatus() {
+    if (gra.in_checkmate()) {
+      statusEl.textContent = "Mat!";
+      statusEl.className = "badge bg-danger";
+    } else if (gra.in_draw()) {
+      statusEl.textContent = "Remis";
+      statusEl.className = "badge bg-secondary";
+    } else {
+      statusEl.textContent = gra.turn() === "w" ? "Ruch: Białe" : "Ruch: Czarne";
+      statusEl.className = gra.turn() === "w" ? "badge bg-light text-dark border" : "badge bg-dark";
+    }
+  }
+
+  function synchronizujPola() {
+    const czystyPgn = gra.pgn().replace(/\[.*?\]\s*/g, "").trim();
+    polePgn.value = czystyPgn;
+    const historia = gra.history();
+    if (historia.length > 0) {
+      poleLiczbaRuchow.value = Math.ceil(historia.length / 2);
+    }
+    aktualizujStatus();
+  }
+
+  function naPodniesienie(zrodlo, figura) {
+    if (gra.game_over()) return false;
+    if ((gra.turn() === "w" && figura.search(/^b/) !== -1) ||
+        (gra.turn() === "b" && figura.search(/^w/) !== -1)) {
+      return false;
+    }
+  }
+
+  function naUpuszczenie(zrodlo, cel) {
+    const ruch = gra.move({
+      from: zrodlo,
+      to: cel,
+      promotion: "q"
+    });
+    if (ruch === null) return "snapback";
+    synchronizujPola();
+  }
+
+  function naKoniecRuchu() {
+    plansza.position(gra.fen());
+  }
+
+  const plansza = Chessboard("szachownicaEdytor", {
+    draggable: true,
+    position: "start",
+    orientation: poleKolor && poleKolor.value === "czarne" ? "black" : "white",
+    pieceTheme: "https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png",
+    onDragStart: naPodniesienie,
+    onDrop: naUpuszczenie,
+    onSnapEnd: naKoniecRuchu
+  });
+
+  if (polePgn && polePgn.value.trim()) {
+    if (gra.load_pgn(polePgn.value.trim())) {
+      plansza.position(gra.fen());
+    }
+  }
+  aktualizujStatus();
+
+  if (poleKolor) {
+    poleKolor.addEventListener("change", () => {
+      plansza.orientation(poleKolor.value === "czarne" ? "black" : "white");
+    });
+  }
+
+  document.getElementById("btnCofnij").addEventListener("click", () => {
+    gra.undo();
+    plansza.position(gra.fen());
+    synchronizujPola();
+  });
+
+  document.getElementById("btnReset").addEventListener("click", () => {
+    gra.reset();
+    plansza.start();
+    polePgn.value = "";
+    aktualizujStatus();
+  });
+
+  document.getElementById("btnWczytajPgn").addEventListener("click", () => {
+    const tekst = polePgn.value.trim();
+    if (!tekst) return;
+    if (gra.load_pgn(tekst)) {
+      plansza.position(gra.fen());
+      synchronizujPola();
+    } else {
+      alert("Nie udało się odczytać podanego zapisu PGN. Sprawdź poprawność notacji ruchów (np. 1. e4 e5 2. Nf3 Nc6).");
+    }
+  });
+</script>
 {% endblock %}

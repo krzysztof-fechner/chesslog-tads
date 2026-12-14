@@ -4,6 +4,7 @@ from app import create_app
 from app.eco_dane import OFICJALNE_OTWARCIA_ECO
 from app.extensions import db
 from app.models import Otwarcie, Partia, Uzytkownik
+from sqlalchemy import inspect, text
 
 app = create_app()
 
@@ -55,6 +56,11 @@ def inicjalizuj_dane_startowe():
 with app.app_context():
     if not app.config.get("TESTING"):
         db.create_all()
+        inspektor = inspect(db.engine)
+        kolumny_partie = [k["name"] for k in inspektor.get_columns("partie")]
+        if "przebieg_pgn" not in kolumny_partie:
+            db.session.execute(text("ALTER TABLE partie ADD COLUMN przebieg_pgn TEXT"))
+            db.session.commit()
         inicjalizuj_dane_startowe()
 
 
